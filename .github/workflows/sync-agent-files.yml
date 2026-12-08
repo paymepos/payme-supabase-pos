@@ -1,0 +1,14 @@
+name: Sync PayMe agent files
+
+on:
+  schedule:
+    - cron: '23 6 * * 1' # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    uses: paymepos/.github/.github/workflows/sync-agent-files.yml@main
