@@ -1,0 +1,41 @@
+{
+  "name": "payme-supabase-pos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Supabase till that takes card payments on a PayMe terminal.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "lint": "oxlint && deno lint --config supabase/functions/deno.json supabase/functions",
+    "typecheck": "tsc -b && deno check --config supabase/functions/deno.json supabase/functions",
+    "test:ci": "deno test --config supabase/functions/deno.json --allow-env supabase/functions",
+    "test:db": "supabase db start && supabase test db",
+    "setup": "node --env-file-if-exists=.env scripts/setup.ts",
+    "deploy": "node --env-file-if-exists=.env scripts/deploy.ts",
+    "verify": "node --env-file-if-exists=.env scripts/verify.ts",
+    "e2e": "node --env-file-if-exists=.env scripts/e2e.ts",
+    "e2e:ci": "node scripts/deploy.ts --ci && node scripts/e2e.ts --expect-webhook",
+    "gen:types": "supabase gen types typescript --local > src/lib/database.types.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "oxlint": "1.94.0",
+    "supabase": "3.5.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  }
+}

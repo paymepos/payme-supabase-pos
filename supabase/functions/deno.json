@@ -1,0 +1,11 @@
+{
+  "nodeModulesDir": "none",
+  "lock": false,
+  "lint": {
+    "rules": {
+      "tags": [
+        "recommended"
+      ]
+    }
+  }
+}
