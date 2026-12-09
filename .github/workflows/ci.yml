@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * *' # nightly: catches changes on the PayMe test platform
+  workflow_dispatch:
+    inputs:
+      api-base-url:
+        description: PayMe API host for the end-to-end run, such as the development API before a release
+        default: https://api.paymepos.dev
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sample:
+    uses: paymepos/.github/.github/workflows/sample-ci.yml@main
+    with:
+      deno-version: v2.x
+      e2e: ${{ github.event_name != 'pull_request' }}
+      api-base-url: ${{ inputs.api-base-url || 'https://api.paymepos.dev' }}
+    secrets: inherit
