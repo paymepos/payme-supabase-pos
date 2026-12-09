@@ -92,18 +92,18 @@ export function Till({ email }: TillProps): React.JSX.Element {
         <span className="app-bar-divider" aria-hidden="true" />
         <span className="app-bar-title">Till</span>
         <div className="app-bar-end">
-          <a href={DOCS_URL} target="_blank" rel="noreferrer">
+          <a className="app-bar-meta" href={DOCS_URL} target="_blank" rel="noreferrer">
             PayMe docs
           </a>
-          <span className="muted">{email}</span>
+          <span className="app-bar-meta app-bar-email muted">{email}</span>
           <button type="button" className="btn btn-text btn-sm" onClick={() => void db().auth.signOut()}>
             <Icon name="sign-out" />
-            Sign out
+            <span className="app-bar-label">Sign out</span>
           </button>
         </div>
       </header>
 
-      <div className="till">
+      <div className={lines.length > 0 ? 'till till-with-bar' : 'till'}>
         <section className="products" aria-label="Products">
           {categories.map((category) => (
             <div key={category} className="category">
@@ -142,7 +142,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
           ))}
         </section>
 
-        <aside className="card cart" aria-labelledby="order-title">
+        <aside id="order" className="card cart" aria-labelledby="order-title">
           <div className="cart-head">
             <h2 id="order-title">Order</h2>
             {count > 0 && <span className="badge">{count}</span>}
@@ -192,7 +192,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
           )}
           <button
             type="button"
-            className="btn btn-primary btn-block"
+            className="btn btn-primary btn-block cart-charge"
             disabled={lines.length === 0 || charging}
             onClick={() => void charge()}
           >
@@ -208,6 +208,27 @@ export function Till({ email }: TillProps): React.JSX.Element {
           <OrdersList orders={orders} onOpen={(orderId) => setActive({ orderId, autoStart: false })} />
         </section>
       </div>
+
+      {lines.length > 0 && (
+        <div className="order-bar">
+          {/* The order card announces the error; this copy keeps it in sight on phones. */}
+          {error && (
+            <p className="error" aria-hidden="true">
+              {error}
+            </p>
+          )}
+          <div className="order-bar-row">
+            <a className="order-bar-link" href="#order" aria-label={`View order, ${count} items`}>
+              <span className="badge">{count}</span>
+              View order
+            </a>
+            <button type="button" className="btn btn-primary" disabled={charging} onClick={() => void charge()}>
+              <Icon name="contactless-payment" />
+              {charging ? 'Creating order…' : `Charge ${formatMoney(total, currency)}`}
+            </button>
+          </div>
+        </div>
+      )}
 
       {active && (
         <PaymentPanel
