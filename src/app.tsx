@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { Logo } from '@/components/logo';
 import { supabase } from '@/lib/supabase';
 import { SignIn } from '@/pages/sign-in';
 import { Till } from '@/pages/till';
@@ -28,15 +29,26 @@ export function App(): React.JSX.Element {
 
   if (!supabase) {
     return (
-      <main className="centered">
-        <h1>Almost there</h1>
-        <p>
-          Supabase is not configured. Run <code>npx supabase start</code> and <code>npm run setup</code>, then restart{' '}
-          <code>npm run dev</code>.
-        </p>
+      <main className="screen">
+        <Logo height={44} />
+        <section className="card screen-card">
+          <header>
+            <h1>Almost there</h1>
+            <p className="muted">
+              Supabase is not configured. Run <code>npx supabase start</code> and <code>npm run setup</code>, then restart{' '}
+              <code>npm run dev</code>.
+            </p>
+          </header>
+        </section>
       </main>
     );
   }
-  if (session === undefined) return <main className="centered">Loading…</main>;
+  if (session === undefined) {
+    return (
+      <main className="screen">
+        <span className="spinner" role="status" aria-label="Loading" />
+      </main>
+    );
+  }
   return session ? <Till email={session.user.email ?? 'staff'} /> : <SignIn />;
 }
