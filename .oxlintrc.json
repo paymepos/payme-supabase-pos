@@ -17,7 +17,6 @@
   },
   "ignorePatterns": [
     "dist",
-    "supabase/functions",
-    "src/lib/database.types.ts"
+    "supabase/functions"
   ]
 }

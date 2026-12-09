@@ -7,10 +7,8 @@
 //
 // Keys and passwords go to .env and supabase/functions/.env, which git ignores.
 import { randomUUID } from 'node:crypto';
-import { createTestSandbox, listTerminals, TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
-import { ensureStaffUser, localSupabase, upsertEnvFile } from './lib.ts';
-
-const baseUrl = process.env.PAYME_API_BASE_URL || TEST_PLATFORM;
+import { createTestSandbox, listTerminals } from '../supabase/functions/_shared/payme.ts';
+import { ensureStaffUser, localSupabase, PAYME_BASE_URL, paymeConfig, STAFF_EMAIL, upsertEnvFile } from './lib.ts';
 
 if (process.env.PAYME_TEST_POS_KEY) {
   console.log('PayMe test keys found in .env.');
@@ -18,7 +16,7 @@ if (process.env.PAYME_TEST_POS_KEY) {
   // Store the Idempotency-Key before sending: a retry returns the same test client.
   if (!process.env.PAYME_TEST_IDEMPOTENCY_KEY) upsertEnvFile('.env', { PAYME_TEST_IDEMPOTENCY_KEY: randomUUID() });
   console.log('Creating a PayMe test client without an account (up to 60 seconds)...');
-  const sandbox = await createTestSandbox(baseUrl, {
+  const sandbox = await createTestSandbox(PAYME_BASE_URL, {
     idempotencyKey: process.env.PAYME_TEST_IDEMPOTENCY_KEY ?? '',
     appDescription:
       'A cafe till built on Supabase that takes card payments on a PayMe terminal: the open-source PayMe sample payme-supabase-pos.',
@@ -40,7 +38,7 @@ clients are deleted after 7 days. Running setup again does not show the link aga
 }
 
 if (!process.env.PAYME_TERMINAL_UUID) {
-  const terminals = await listTerminals({ baseUrl, key: process.env.PAYME_TEST_POS_KEY ?? '' });
+  const terminals = await listTerminals(paymeConfig(process.env.PAYME_TEST_POS_KEY ?? ''));
   if (terminals.length === 0) {
     console.error('No terminal can take a payment with this key. A test client comes with a virtual terminal.');
     process.exit(1);
@@ -50,7 +48,7 @@ if (!process.env.PAYME_TERMINAL_UUID) {
 }
 
 upsertEnvFile('supabase/functions/.env', {
-  PAYME_API_BASE_URL: baseUrl,
+  PAYME_API_BASE_URL: PAYME_BASE_URL,
   PAYME_POS_KEY: process.env.PAYME_TEST_POS_KEY ?? '',
   PAYME_TERMINAL_UUID: process.env.PAYME_TERMINAL_UUID ?? '',
   ...(process.env.PAYME_WEBHOOK_SECRET ? { PAYME_WEBHOOK_SECRET: process.env.PAYME_WEBHOOK_SECRET } : {}),
@@ -64,13 +62,12 @@ if (!local) {
 }
 
 upsertEnvFile('.env', { VITE_SUPABASE_URL: local.url, VITE_SUPABASE_PUBLISHABLE_KEY: local.publishableKey });
-const email = process.env.STAFF_EMAIL || 'staff@example.com';
-const password = await ensureStaffUser(local.url, local.serviceRoleKey, email);
+const password = await ensureStaffUser(local.url, local.serviceRoleKey, STAFF_EMAIL);
 if (password) {
-  upsertEnvFile('.env', { STAFF_EMAIL: email, STAFF_PASSWORD: password });
-  console.log(`Created the staff user ${email}. Its password is in .env as STAFF_PASSWORD.`);
+  upsertEnvFile('.env', { STAFF_EMAIL, STAFF_PASSWORD: password });
+  console.log(`Created the staff user ${STAFF_EMAIL}. Its password is in .env as STAFF_PASSWORD.`);
 } else {
-  console.log(`The staff user ${email} exists.`);
+  console.log(`The staff user ${STAFF_EMAIL} exists.`);
 }
 
 console.log(`

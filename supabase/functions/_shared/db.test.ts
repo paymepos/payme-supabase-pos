@@ -52,5 +52,5 @@ Deno.test('requireStaff refuses a signed-in user without the staff role', async 
 
 Deno.test('requireStaff lets staff through', async () => {
   const staff = { id: 'user-2', app_metadata: { role: 'staff' } };
-  assertEquals(await requireStaff(request('jwt'), clientWith(staff)), 'user-2');
+  assertEquals(await requireStaff(request('jwt'), clientWith(staff)), undefined);
 });

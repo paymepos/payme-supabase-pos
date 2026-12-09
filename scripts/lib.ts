@@ -3,9 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { getIntegrationStatus, type PaymeConfig } from '../supabase/functions/_shared/payme.ts';
+import { getIntegrationStatus, type PaymeConfig, TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
 
 export const RECIPE = 'point-of-sale-payments';
+
+/** The PayMe host: the test platform, unless PAYME_API_BASE_URL names another. */
+export const PAYME_BASE_URL = process.env.PAYME_API_BASE_URL || TEST_PLATFORM;
+
+export const paymeConfig = (key: string): PaymeConfig => ({ baseUrl: PAYME_BASE_URL, key });
+
+/** The staff user that signs in to the till. */
+export const STAFF_EMAIL = process.env.STAFF_EMAIL || 'staff@example.com';
 
 export function required(name: string): string {
   const value = process.env[name];

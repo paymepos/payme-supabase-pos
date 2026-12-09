@@ -27,6 +27,3 @@ export const orderStatus = (status: string): StatusLabel =>
 /** "VISA •••• 4242", or null when PayMe did not send the card. */
 export const cardLabel = (payment: Payment): string | null =>
   payment.card_brand || payment.last_four ? `${payment.card_brand?.toUpperCase() ?? 'Card'} •••• ${payment.last_four ?? ''}` : null;
-
-export const DOCS_URL = 'https://www.paymepos.com/docs/guides/point-of-sale-payments';
-export const TEST_AMOUNTS_URL = `${DOCS_URL}#test-amounts`;

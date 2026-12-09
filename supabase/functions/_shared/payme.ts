@@ -231,7 +231,7 @@ export function listWebhooks(config: PaymeConfig): Promise<Webhook[]> {
 /** Creates a subscription. The answer holds the `whsec_` secret once and never again. */
 export function createWebhook(
   config: PaymeConfig,
-  input: { targetUrl: string; eventTypes: string[]; label?: string; channels?: string[] },
+  input: { targetUrl: string; eventTypes: string[]; label?: string },
 ): Promise<WebhookSecret> {
   return request<WebhookSecret>(`${config.baseUrl}/webhooks/v1/client/webhooks`, {
     method: 'POST',

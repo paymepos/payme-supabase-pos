@@ -8,17 +8,14 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createWebhook, listWebhooks, rotateWebhookSecret, TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
-import { ensureStaffUser, required, supabase, upsertEnvFile } from './lib.ts';
+import { createWebhook, listWebhooks, rotateWebhookSecret } from '../supabase/functions/_shared/payme.ts';
+import { ensureStaffUser, paymeConfig, required, STAFF_EMAIL, supabase, upsertEnvFile } from './lib.ts';
 
 const ci = process.argv.includes('--ci');
 const ref = required('SUPABASE_PROJECT_REF');
 const remote = `--remote=${ref}`;
 const projectUrl = `https://${ref}.supabase.co`;
-const payme = {
-  baseUrl: process.env.PAYME_API_BASE_URL || TEST_PLATFORM,
-  key: process.env.PAYME_POS_KEY || required('PAYME_TEST_POS_KEY'),
-};
+const payme = paymeConfig(process.env.PAYME_POS_KEY || required('PAYME_TEST_POS_KEY'));
 
 console.log(`Applying the migrations and the seed to ${ref}...`);
 supabase(['db', 'push', remote, '--include-seed', '--password', required('SUPABASE_DB_PASSWORD'), '--yes']);
@@ -73,13 +70,12 @@ if (!ci) {
   const serviceRoleKey = find('service_role', 'secret');
   const publishableKey = find('publishable', 'anon');
 
-  const email = process.env.STAFF_EMAIL || 'staff@example.com';
   if (serviceRoleKey) {
-    const password = await ensureStaffUser(projectUrl, serviceRoleKey, email);
+    const password = await ensureStaffUser(projectUrl, serviceRoleKey, STAFF_EMAIL);
     console.log(
       password
-        ? `Created the staff user ${email} with the password ${password}. Store it now: it is not shown again.`
-        : `The staff user ${email} exists.`,
+        ? `Created the staff user ${STAFF_EMAIL} with the password ${password}. Store it now: it is not shown again.`
+        : `The staff user ${STAFF_EMAIL} exists.`,
     );
   }
   console.log(`

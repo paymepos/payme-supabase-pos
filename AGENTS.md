@@ -8,7 +8,7 @@ This repo is a PayMe sample: a Supabase till that takes card payments on a PayMe
 - `npx supabase functions serve` and `npm run dev`: run the functions and the till.
 - `npm run e2e`: rings up the four test amounts through the functions. `npm run verify`: exits 0 when PayMe's integration status shows the Point of Sale recipe done.
 - `npm run lint`, `npm run typecheck`, `npm run test:ci` (Deno unit tests), `npm run test:db` (pgTAP).
-- `npm run gen:types` after a migration change, to refresh `src/lib/database.types.ts`.
+- `npm run gen:types` after a migration change, to refresh `supabase/functions/_shared/database.types.ts` (the till and the edge functions share it).
 
 ## Rules for this repo
 

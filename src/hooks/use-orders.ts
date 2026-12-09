@@ -3,8 +3,10 @@ import { db, type Order, type Payment } from '@/lib/supabase';
 
 export type OrderWithPayments = Order & { payments: Payment[] };
 
+const LIMIT = 15;
+
 /** The latest orders with their payments, refreshed live through Realtime. */
-export function useOrders(limit = 15): { orders: OrderWithPayments[]; error: string | null } {
+export function useOrders(): { orders: OrderWithPayments[]; error: string | null } {
   const [orders, setOrders] = useState<OrderWithPayments[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +18,7 @@ export function useOrders(limit = 15): { orders: OrderWithPayments[]; error: str
         .from('orders')
         .select('*, payments(*)')
         .order('created_at', { ascending: false })
-        .limit(limit);
+        .limit(LIMIT);
       if (!active) return;
       setError(loadError?.message ?? null);
       if (data) setOrders(data);
@@ -37,7 +39,7 @@ export function useOrders(limit = 15): { orders: OrderWithPayments[]; error: str
       clearTimeout(timer);
       void db().removeChannel(channel);
     };
-  }, [limit]);
+  }, []);
 
   return { orders, error };
 }
