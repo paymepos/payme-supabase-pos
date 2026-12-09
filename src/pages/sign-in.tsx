@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Logo } from '@/components/logo';
-import { DOCS_URL } from '@/lib/status';
-import { db } from '@/lib/supabase';
+import { DOCS_URL } from '@/lib/docs';
+import { db, errorMessage } from '@/lib/supabase';
 
 /** Staff sign in with the user `npm run setup` created. Sign-up is off. */
 export function SignIn(): React.JSX.Element {
@@ -18,7 +18,7 @@ export function SignIn(): React.JSX.Element {
       const { error: signInError } = await db().auth.signInWithPassword({ email, password });
       if (signInError) setError(signInError.message);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not reach Supabase.');
+      setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }

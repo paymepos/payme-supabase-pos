@@ -1,26 +1,18 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { Database, Json, Tables, TablesUpdate } from './database.types.ts';
 import { HttpError } from './http.ts';
 import { TEST_PLATFORM, type PaymeConfig, type TerminalPayment } from './payme.ts';
 
-export interface OrderRow {
-  id: string;
-  status: 'open' | 'paid';
-  total_minor: number;
-  currency: string;
-  attempt_key: string | null;
-  terminal_payment_uuid: string | null;
-}
+export type Db = SupabaseClient<Database>;
+export type PaymentRow = Tables<'payments'>;
+export type OrderRow = Pick<
+  Tables<'orders'>,
+  'id' | 'status' | 'total_minor' | 'currency' | 'attempt_key' | 'terminal_payment_uuid'
+>;
+type JsonObject = { [key: string]: Json | undefined };
 
-export interface PaymentRow {
-  uuid: string;
-  order_id: string;
-  status: TerminalPayment['status'];
-  final: boolean;
-  can_retry: boolean;
-  version: number;
-  reason: string | null;
-  environment: string | null;
-}
+/** Types a parsed JSON answer, such as a PayMe payment or event, for a jsonb column or argument. */
+export const asJson = (value: object): JsonObject => value as JsonObject;
 
 export type AttemptPlan<P> =
   | { kind: 'follow'; payment: P }
@@ -52,8 +44,8 @@ const requiredEnv = (name: string): string => {
 };
 
 /** Service-role client: bypasses RLS, so it never leaves the edge functions. */
-export const adminClient = (): SupabaseClient =>
-  createClient(requiredEnv('SUPABASE_URL'), requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), {
+export const adminClient = (): Db =>
+  createClient<Database>(requiredEnv('SUPABASE_URL'), requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
@@ -70,20 +62,19 @@ export const terminalUuid = (): string => requiredEnv('PAYME_TERMINAL_UUID');
  * Only staff may start or cancel payments: users whose app_metadata.role is 'staff'. Only the
  * service role sets app_metadata, so a user who signed up on their own is refused.
  */
-export async function requireStaff(request: Request, db: SupabaseClient): Promise<string> {
+export async function requireStaff(request: Request, db: Db): Promise<void> {
   const token = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
   const { data, error } = token ? await db.auth.getUser(token) : { data: { user: null }, error: null };
   if (error || !data.user) throw new HttpError(401, 'sign_in_required', 'Sign in to use the till.');
   if (data.user.app_metadata?.role !== 'staff') {
     throw new HttpError(403, 'staff_only', 'Only staff can use the till.');
   }
-  return data.user.id;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Reads `{ "orderId": "<uuid>" }` from the request body. */
-export async function readOrderId(request: Request): Promise<string> {
+async function readOrderId(request: Request): Promise<string> {
   const body: unknown = await request.json().catch(() => null);
   const orderId = (body as { orderId?: unknown } | null)?.orderId;
   if (typeof orderId !== 'string' || !UUID.test(orderId)) {
@@ -92,7 +83,7 @@ export async function readOrderId(request: Request): Promise<string> {
   return orderId;
 }
 
-export async function loadOrder(db: SupabaseClient, orderId: string): Promise<OrderRow> {
+async function loadOrder(db: Db, orderId: string): Promise<OrderRow> {
   const { data, error } = await db
     .from('orders')
     .select('id, status, total_minor, currency, attempt_key, terminal_payment_uuid')
@@ -100,16 +91,31 @@ export async function loadOrder(db: SupabaseClient, orderId: string): Promise<Or
     .maybeSingle();
   if (error) throw error;
   if (!data) throw new HttpError(404, 'order_not_found', 'This order does not exist.');
-  return data as OrderRow;
+  return data;
 }
 
-export async function loadPayment(db: SupabaseClient, uuid: string): Promise<PaymentRow | null> {
+/** The start of every till function: checks the staff member, then loads the order the request names. */
+export async function loadStaffOrder(request: Request): Promise<{ db: Db; order: OrderRow }> {
+  const db = adminClient();
+  await requireStaff(request, db);
+  return { db, order: await loadOrder(db, await readOrderId(request)) };
+}
+
+/** The uuid of the order's current terminal payment. Refuses with 409 when the order has none. */
+export function requirePaymentUuid(order: OrderRow, action: 'cancel' | 'follow'): string {
+  if (!order.terminal_payment_uuid) {
+    throw new HttpError(409, 'no_payment', `This order has no payment to ${action}.`);
+  }
+  return order.terminal_payment_uuid;
+}
+
+export async function loadPayment(db: Db, uuid: string): Promise<PaymentRow | null> {
   const { data, error } = await db.from('payments').select('*').eq('uuid', uuid).maybeSingle();
   if (error) throw error;
-  return data as PaymentRow | null;
+  return data;
 }
 
-export async function updateOrder(db: SupabaseClient, orderId: string, changes: Partial<OrderRow>): Promise<void> {
+export async function updateOrder(db: Db, orderId: string, changes: TablesUpdate<'orders'>): Promise<void> {
   const { error } = await db.from('orders').update(changes).eq('id', orderId);
   if (error) throw error;
 }
@@ -119,12 +125,11 @@ export async function updateOrder(db: SupabaseClient, orderId: string, changes: 
  * when the payment is paid. `source` is `webhook` when a webhook triggered the read.
  */
 export async function applyPayment(
-  db: SupabaseClient,
+  db: Db,
   payment: TerminalPayment,
   source: 'api' | 'webhook' = 'api',
 ): Promise<PaymentRow | null> {
-  const { data, error } = await db.rpc('apply_terminal_payment', { p: payment, source });
+  const { data, error } = await db.rpc('apply_terminal_payment', { p: asJson(payment), source });
   if (error) throw error;
-  const row = data as PaymentRow | null;
-  return row?.uuid ? row : null;
+  return data?.uuid ? data : null;
 }

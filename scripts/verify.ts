@@ -3,13 +3,9 @@
 // Reads the PayMe integration status (test platform only) and exits 0 when the Point of Sale
 // recipe is done: an approved, a refused, a not charged and a cancelled payment.
 // Guide: https://www.paymepos.com/docs/guides/point-of-sale-payments.md#done-when
-import { TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
-import { RECIPE, readRecipe, required } from './lib.ts';
+import { paymeConfig, RECIPE, readRecipe, required } from './lib.ts';
 
-const recipe = await readRecipe({
-  baseUrl: process.env.PAYME_API_BASE_URL || TEST_PLATFORM,
-  key: required('PAYME_TEST_POS_KEY'),
-});
+const recipe = await readRecipe(paymeConfig(required('PAYME_TEST_POS_KEY')));
 
 if (!recipe) {
   console.error(`The integration status has no "${RECIPE}" recipe.`);

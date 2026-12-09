@@ -4,13 +4,12 @@
 // answer: when it fails, the answer is 500 and PayMe sends the same event again later.
 // The payments row changes, and Realtime shows it on the till.
 // Guide: https://www.paymepos.com/docs/guides/webhooks.md
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { adminClient, applyPayment, paymeConfig } from '../_shared/db.ts';
+import { adminClient, applyPayment, asJson, type Db, paymeConfig } from '../_shared/db.ts';
 import { environmentOfKey, getTerminalPayment, PaymeError } from '../_shared/payme.ts';
 import { type PaymeEvent, verifyEvent } from '../_shared/webhook.ts';
 
 /** Returns a note for events that need no retry, such as an ignored payment. Throws to get a retry. */
-async function processEvent(db: SupabaseClient, event: PaymeEvent): Promise<string | null> {
+async function processEvent(db: Db, event: PaymeEvent): Promise<string | null> {
   if (event.type !== 'terminalPayment.updated') return null;
   const config = paymeConfig();
   let payment;
@@ -53,7 +52,7 @@ Deno.serve(async (request) => {
   const db = adminClient();
   const stored = await db
     .from('webhook_events')
-    .upsert({ id: eventId, type: event.type, payload: event }, { onConflict: 'id', ignoreDuplicates: true });
+    .upsert({ id: eventId, type: event.type, payload: asJson(event) }, { onConflict: 'id', ignoreDuplicates: true });
   const known = await db.from('webhook_events').select('processed_at').eq('id', eventId).single();
   if (stored.error || known.error) {
     console.error('Could not store the webhook event', stored.error ?? known.error);

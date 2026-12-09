@@ -1,18 +1,7 @@
 // Starts the card payment of an order on the till's terminal.
 // POST { "orderId": "<uuid>" } → { "payment": <payments row> }
 // Guide: https://www.paymepos.com/docs/guides/point-of-sale-payments.md#start-a-payment
-import {
-  adminClient,
-  applyPayment,
-  loadOrder,
-  loadPayment,
-  paymeConfig,
-  planAttempt,
-  readOrderId,
-  requireStaff,
-  terminalUuid,
-  updateOrder,
-} from '../_shared/db.ts';
+import { applyPayment, loadPayment, loadStaffOrder, paymeConfig, planAttempt, terminalUuid, updateOrder } from '../_shared/db.ts';
 import { HttpError, tillHandler } from '../_shared/http.ts';
 import {
   findTerminalPaymentsByReference,
@@ -22,9 +11,7 @@ import {
 } from '../_shared/payme.ts';
 
 Deno.serve(tillHandler(async (request) => {
-  const db = adminClient();
-  await requireStaff(request, db);
-  const order = await loadOrder(db, await readOrderId(request));
+  const { db, order } = await loadStaffOrder(request);
   if (order.status === 'paid') throw new HttpError(409, 'order_paid', 'This order is paid.');
 
   const current = order.terminal_payment_uuid ? await loadPayment(db, order.terminal_payment_uuid) : null;

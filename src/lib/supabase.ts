@@ -1,5 +1,5 @@
 import { createClient, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/lib/database.types';
+import type { Database } from '../../supabase/functions/_shared/database.types.ts';
 
 export type Product = Database['public']['Tables']['products']['Row'];
 export type Order = Database['public']['Tables']['orders']['Row'];
@@ -33,7 +33,7 @@ async function toTillError(error: unknown): Promise<TillError> {
   return { reason: 'network_error', message: error instanceof Error ? error.message : 'The till function did not answer.' };
 }
 
-export type TillFunction = 'start-terminal-payment' | 'follow-payment' | 'cancel-payment';
+type TillFunction = 'start-terminal-payment' | 'follow-payment' | 'cancel-payment';
 
 /** Calls a till edge function for an order. Throws a TillError when it refuses. */
 export async function callTill(name: TillFunction, orderId: string): Promise<Payment> {
@@ -44,6 +44,10 @@ export async function callTill(name: TillFunction, orderId: string): Promise<Pay
 
 export const isTillError = (value: unknown): value is TillError =>
   typeof value === 'object' && value !== null && 'reason' in value && 'message' in value;
+
+/** The message of anything thrown: an Error, a TillError or a Supabase error. */
+export const errorMessage = (cause: unknown): string =>
+  typeof cause === 'object' && cause !== null && 'message' in cause ? String(cause.message) : String(cause);
 
 /** Creates an order in Postgres. The database takes the prices from the products table. */
 export async function createOrder(items: Array<{ productId: string; quantity: number }>): Promise<Order> {

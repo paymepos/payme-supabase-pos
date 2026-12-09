@@ -3,7 +3,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { StatusPill } from '@/components/status-pill';
 import { useTerminalPayment } from '@/hooks/use-terminal-payment';
 import { formatMoney } from '@/lib/money';
-import { cardLabel, type Tone } from '@/lib/status';
+import { cardLabel, paymentStatus, type Tone } from '@/lib/status';
 
 interface PaymentPanelProps {
   orderId: string;
@@ -12,16 +12,13 @@ interface PaymentPanelProps {
   onClose: () => void;
 }
 
-const OUTCOMES: Record<string, { title: string; text: string; tone: Tone }> = {
-  paid: { title: 'Paid', text: 'The payment is approved.', tone: 'success' },
-  refused: { title: 'Declined', text: 'The card issuer declined the payment. Ask for another card, or try again.', tone: 'error' },
-  cancelled: { title: 'Cancelled', text: 'The payment was stopped before the shopper paid. The order is not paid.', tone: 'neutral' },
-  not_charged: { title: 'Not charged', text: 'The payment did not reach the terminal. Nothing was charged.', tone: 'warning' },
-  needs_review: {
-    title: 'Checking',
-    text: 'PayMe is checking this payment. Do not take a second payment for this order.',
-    tone: 'warning',
-  },
+/** What the cashier reads under each outcome. Its title and tone come from paymentStatus. */
+const OUTCOME_TEXT: Record<string, string> = {
+  paid: 'The payment is approved.',
+  refused: 'The card issuer declined the payment. Ask for another card, or try again.',
+  cancelled: 'The payment was stopped before the shopper paid. The order is not paid.',
+  not_charged: 'The payment did not reach the terminal. Nothing was charged.',
+  needs_review: 'PayMe is checking this payment. Do not take a second payment for this order.',
 };
 
 const TONE_ICON: Record<Tone, IconName> = {
@@ -43,7 +40,7 @@ export function PaymentPanel({ orderId, autoStart, onClose }: PaymentPanelProps)
     return () => element?.close();
   }, []);
 
-  const outcome = payment ? OUTCOMES[payment.status] : undefined;
+  const outcome = payment ? OUTCOME_TEXT[payment.status] : undefined;
   const amount = payment
     ? formatMoney(payment.amount_minor, payment.currency)
     : order
@@ -72,10 +69,11 @@ export function PaymentPanel({ orderId, autoStart, onClose }: PaymentPanelProps)
   } else if (phase === 'ready') {
     title = order?.status === 'paid' ? 'This order is paid' : 'Ready to charge';
   } else if (payment && outcome) {
-    tone = outcome.tone;
-    title = outcome.title;
+    const status = paymentStatus(payment.status);
+    tone = status.tone;
+    title = status.label;
     detail = card;
-    body = outcome.text;
+    body = outcome;
   } else if (phase === 'waiting') {
     title = (
       <span className="pulse">

@@ -6,17 +6,12 @@
 //
 // Needs: the edge functions running, STAFF_EMAIL and STAFF_PASSWORD, PAYME_TEST_POS_KEY, and
 // SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY (or the VITE_ ones that `npm run setup` writes).
+import { setTimeout as sleep } from 'node:timers/promises';
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js';
-import { TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
-import { readRecipe, required } from './lib.ts';
+import type { Database, Tables } from '../supabase/functions/_shared/database.types.ts';
+import { paymeConfig, readRecipe, required } from './lib.ts';
 
-interface PaymentRow {
-  uuid: string;
-  status: string;
-  final: boolean;
-  version: number;
-  webhook_received_at: string | null;
-}
+type PaymentRow = Tables<'payments'>;
 
 interface Case {
   price: number;
@@ -34,9 +29,7 @@ const CASES: Case[] = [
 const expectWebhook = process.argv.includes('--expect-webhook');
 const url = process.env.SUPABASE_URL || required('VITE_SUPABASE_URL');
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || required('VITE_SUPABASE_PUBLISHABLE_KEY');
-const db = createClient(url, publishableKey, { auth: { persistSession: false } });
-
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const db = createClient<Database>(url, publishableKey, { auth: { persistSession: false } });
 
 async function call(name: string, orderId: string): Promise<PaymentRow> {
   const { data, error } = await db.functions.invoke<{ payment: PaymentRow }>(name, { body: { orderId } });
@@ -87,7 +80,7 @@ for (const testCase of CASES) {
 
   const { data: order, error } = await db.rpc('create_order', { items: [{ productId: product.id, quantity: 1 }] });
   if (error) throw error;
-  const orderId = (order as { id: string }).id;
+  const orderId = order.id;
 
   let payment = await call('start-terminal-payment', orderId);
   if (testCase.cancel) {
@@ -108,7 +101,7 @@ for (const testCase of CASES) {
 }
 
 // The integration status counts the outcomes a few seconds after they happen.
-const config = { baseUrl: process.env.PAYME_API_BASE_URL || TEST_PLATFORM, key: required('PAYME_TEST_POS_KEY') };
+const config = paymeConfig(required('PAYME_TEST_POS_KEY'));
 let done = false;
 for (let attempt = 0; attempt < 10 && !done; attempt += 1) {
   done = (await readRecipe(config))?.done === true;
