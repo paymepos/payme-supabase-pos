@@ -5,8 +5,8 @@ import { OrdersList } from '@/components/orders-list';
 import { PaymentPanel } from '@/components/payment-panel';
 import { useOrders } from '@/hooks/use-orders';
 import { formatMoney } from '@/lib/money';
-import { DOCS_URL, TEST_AMOUNTS_URL } from '@/lib/status';
-import { createOrder, db, isTillError, type Product } from '@/lib/supabase';
+import { DOCS_URL, TEST_AMOUNTS_URL } from '@/lib/docs';
+import { createOrder, db, errorMessage, type Product } from '@/lib/supabase';
 
 interface TillProps {
   email: string;
@@ -49,7 +49,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
         const inFlight = await findPaymentInFlight();
         if (mounted && inFlight) setActive({ orderId: inFlight, autoStart: false });
       } catch (cause) {
-        if (mounted) setError(cause instanceof Error ? cause.message : String(cause));
+        if (mounted) setError(errorMessage(cause));
       }
     };
     void load();
@@ -62,7 +62,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
   const lines = products.filter((p) => cart[p.id]).map((product) => ({ product, quantity: cart[product.id] }));
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const total = lines.reduce((sum, line) => sum + line.product.price_minor * line.quantity, 0);
-  const currency = lines[0]?.product.currency ?? 'EUR';
+  const totalLabel = formatMoney(total, lines[0]?.product.currency ?? 'EUR');
 
   const change = (productId: string, delta: number): void =>
     setCart((current) => {
@@ -79,7 +79,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
       setCart({});
       setActive({ orderId: order.id, autoStart: true });
     } catch (cause) {
-      setError(isTillError(cause) ? cause.message : String(cause));
+      setError(errorMessage(cause));
     } finally {
       setCharging(false);
     }
@@ -183,7 +183,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
           )}
           <p className="total">
             <span className="section-label">Total</span>
-            <strong className="num">{formatMoney(total, currency)}</strong>
+            <strong className="num">{totalLabel}</strong>
           </p>
           {error && (
             <p className="error" role="alert">
@@ -197,7 +197,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
             onClick={() => void charge()}
           >
             <Icon name="contactless-payment" />
-            {charging ? 'Creating order…' : `Charge ${formatMoney(total, currency)} on the terminal`}
+            {charging ? 'Creating order…' : `Charge ${totalLabel} on the terminal`}
           </button>
         </aside>
 
@@ -224,7 +224,7 @@ export function Till({ email }: TillProps): React.JSX.Element {
             </a>
             <button type="button" className="btn btn-primary" disabled={charging} onClick={() => void charge()}>
               <Icon name="contactless-payment" />
-              {charging ? 'Creating order…' : `Charge ${formatMoney(total, currency)}`}
+              {charging ? 'Creating order…' : `Charge ${totalLabel}`}
             </button>
           </div>
         </div>

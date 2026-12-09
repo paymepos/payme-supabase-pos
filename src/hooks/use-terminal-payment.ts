@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { callTill, db, isTillError, type Order, type Payment, type TillError } from '@/lib/supabase';
+import { callTill, db, errorMessage, isTillError, type Order, type Payment, type TillError } from '@/lib/supabase';
 
-export type PaymentPhase = 'loading' | 'ready' | 'starting' | 'waiting' | 'final' | 'error';
+type PaymentPhase = 'loading' | 'ready' | 'starting' | 'waiting' | 'final' | 'error';
 
-export type OrderSummary = Pick<Order, 'status' | 'total_minor' | 'currency'>;
+type OrderSummary = Pick<Order, 'status' | 'total_minor' | 'currency'>;
 
 export interface TerminalPaymentState {
   order: OrderSummary | null;
@@ -18,8 +18,8 @@ export interface TerminalPaymentState {
   cancel: () => Promise<void>;
 }
 
-const toTillError = (error: unknown): TillError =>
-  isTillError(error) ? error : { reason: 'unexpected', message: error instanceof Error ? error.message : String(error) };
+const asTillError = (error: unknown): TillError =>
+  isTillError(error) ? error : { reason: 'unexpected', message: errorMessage(error) };
 
 /** The highest version wins: webhooks, Realtime and reads can arrive out of order. Another uuid is a new attempt. */
 const newer = (current: Payment | null, next: Payment): Payment =>
@@ -48,7 +48,7 @@ export function useTerminalPayment(orderId: string, autoStart: boolean): Termina
     try {
       setPayment(await callTill('start-terminal-payment', orderId));
     } catch (cause) {
-      setError(toTillError(cause));
+      setError(asTillError(cause));
     } finally {
       setAction('idle');
     }
@@ -60,7 +60,7 @@ export function useTerminalPayment(orderId: string, autoStart: boolean): Termina
       const next = await callTill('cancel-payment', orderId);
       setPayment((current) => newer(current, next));
     } catch (cause) {
-      setError(toTillError(cause));
+      setError(asTillError(cause));
     } finally {
       setAction('idle');
     }
@@ -113,7 +113,7 @@ export function useTerminalPayment(orderId: string, autoStart: boolean): Termina
           setPayment((current) => newer(current, next));
           if (next.final) return;
         } catch (cause) {
-          if (active) setError(toTillError(cause));
+          if (active) setError(asTillError(cause));
           return;
         }
       }
