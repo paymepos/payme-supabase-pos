@@ -428,6 +428,7 @@ code {
 /* Full-screen states: sign in, loading, not configured */
 .screen {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -494,6 +495,13 @@ code {
   flex-wrap: wrap;
 }
 
+.app-bar-email {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .till {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 22.5rem;
@@ -518,9 +526,10 @@ code {
   gap: 8px;
 }
 
+/* Never fewer than two columns, also on the smallest phone. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(10rem, calc(50% - 4px)), 1fr));
   gap: 8px;
 }
 
@@ -571,9 +580,11 @@ code {
   grid-area: cart;
   position: sticky;
   top: 24px;
+  max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   gap: 16px;
+  scroll-margin-top: 16px;
 }
 
 .cart-head {
@@ -604,6 +615,8 @@ code {
 }
 
 .cart-lines {
+  min-height: 0;
+  overflow-y: auto;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -637,6 +650,15 @@ code {
 .cart-line-total {
   width: 4.5rem;
   text-align: right;
+}
+
+/* Wraps on the narrow tablet cart rather than spilling out. */
+.cart-charge {
+  height: auto;
+  min-height: var(--control);
+  padding-block: 8px;
+  white-space: normal;
+  text-align: center;
 }
 
 .total {
@@ -786,22 +808,6 @@ code {
   gap: 8px;
 }
 
-@media (max-width: 56rem) {
-  .till {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'products' 'cart' 'history';
-    padding: 16px;
-  }
-
-  .cart {
-    position: static;
-  }
-
-  .app-bar {
-    padding: 8px 16px;
-  }
-}
-
 .status-title .pulse {
   display: inline-flex;
   align-items: center;
@@ -812,4 +818,146 @@ code {
   width: 16px;
   height: 16px;
   border-width: 2px;
+}
+
+/* Order bar: the total and Charge stay in reach on phones. */
+.order-bar {
+  display: none;
+}
+
+/* Tablet: the order stays beside the products, recent orders take the full width. */
+@media (width < 64rem) {
+  .till {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-areas: 'products cart' 'history history';
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .app-bar {
+    padding: 8px 16px;
+  }
+}
+
+/* Phone: one column, the order bar at the bottom, the payment dialog as a bottom sheet. */
+@media (width < 48rem) {
+  .till {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'products' 'cart' 'history';
+  }
+
+  .till-with-bar {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  .app-bar-meta,
+  .cart-charge {
+    display: none;
+  }
+
+  .app-bar-label,
+  .orders thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app-bar .btn-text {
+    width: var(--control-sm);
+    padding: 0;
+  }
+
+  .tile {
+    min-height: 80px;
+  }
+
+  .cart {
+    position: static;
+    max-height: none;
+  }
+
+  .order-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg-1);
+    box-shadow: inset 0 1px 0 var(--border-strong);
+  }
+
+  .order-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .order-bar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-sm);
+    margin-right: auto;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+  }
+
+  .order-bar .btn-primary {
+    flex-grow: 1;
+    max-width: 20rem;
+  }
+
+  .orders {
+    min-width: 0;
+  }
+
+  .orders tbody {
+    display: block;
+  }
+
+  .orders tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 16px;
+  }
+
+  .orders tr:not(:last-child) {
+    box-shadow: inset 0 -1px 0 var(--border);
+  }
+
+  .orders td,
+  .orders tr:not(:last-child) td {
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .orders td:nth-child(1) {
+    grid-column: 1 / 3;
+  }
+
+  .orders td:nth-child(2) {
+    text-align: right;
+  }
+
+  .orders td:empty {
+    display: none;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
 }
