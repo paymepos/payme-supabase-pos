@@ -2,22 +2,22 @@
 // POST { "orderId": "<uuid>" } → { "payment": <payments row> }
 // Guide: https://www.paymepos.com/docs/guides/point-of-sale-payments.md#start-a-payment
 import {
-  applyPayment,
-  dropsAttemptKey,
-  loadPayment,
-  loadStaffOrder,
-  paymeConfig,
-  planAttempt,
-  terminalUuid,
-  updateOrder,
-} from '../_shared/db.ts';
-import { HttpError, tillHandler } from '../_shared/http.ts';
-import {
   findTerminalPaymentsByReference,
   PaymeError,
   startTerminalPayment,
   type TerminalPayment,
-} from '../_shared/payme.ts';
+} from '@paymepos/node';
+import {
+  applyPayment,
+  dropsAttemptKey,
+  loadPayment,
+  loadStaffOrder,
+  planAttempt,
+  terminalUuid,
+  tillPayme,
+  updateOrder,
+} from '../_shared/db.ts';
+import { HttpError, tillHandler } from '../_shared/http.ts';
 
 Deno.serve(tillHandler(async (request) => {
   const { db, order } = await loadStaffOrder(request);
@@ -31,10 +31,10 @@ Deno.serve(tillHandler(async (request) => {
     await updateOrder(db, order.id, { attempt_key: plan.attemptKey, terminal_payment_uuid: null });
   }
 
-  const config = paymeConfig();
+  const payme = tillPayme();
   let payment: TerminalPayment;
   try {
-    payment = await startTerminalPayment(config, {
+    payment = await startTerminalPayment(payme, {
       terminalUuid: terminalUuid(),
       amount: { amount: order.total_minor, currency: order.currency },
       reference: order.id,
@@ -49,7 +49,7 @@ Deno.serve(tillHandler(async (request) => {
       throw error;
     }
     // PayMe already holds a payment for this order: take that one over.
-    const found = await findTerminalPaymentsByReference(config, order.id);
+    const found = await findTerminalPaymentsByReference(payme, order.id);
     const existing = found.findLast((p) => (paid ? p.status === 'paid' : !p.final));
     if (!existing) throw error;
     payment = existing;

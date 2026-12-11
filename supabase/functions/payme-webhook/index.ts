@@ -4,25 +4,24 @@
 // answer: when it fails, the answer is 500 and PayMe sends the same event again later.
 // The payments row changes, and Realtime shows it on the till.
 // Guide: https://www.paymepos.com/docs/guides/webhooks.md
-import { adminClient, applyPayment, asJson, type Db, paymeConfig } from '../_shared/db.ts';
-import { environmentOfKey, getTerminalPayment, PaymeError } from '../_shared/payme.ts';
-import { type PaymeEvent, verifyEvent } from '../_shared/webhook.ts';
+import { getTerminalPayment, type PaymeEvent, PaymeError, verifyWebhook } from '@paymepos/node';
+import { adminClient, applyPayment, asJson, type Db, tillPayme } from '../_shared/db.ts';
 
 /** Returns a note for events that need no retry, such as an ignored payment. Throws to get a retry. */
 async function processEvent(db: Db, event: PaymeEvent): Promise<string | null> {
   if (event.type !== 'terminalPayment.updated') return null;
-  const config = paymeConfig();
+  const payme = tillPayme();
   let payment;
   try {
     // Trust the API, not the payload.
-    payment = await getTerminalPayment(config, String(event.data.uuid));
+    payment = await getTerminalPayment(payme, event.data.uuid);
   } catch (error) {
     // 404: not a payment of this key. Nothing to do, now or later.
     if (error instanceof PaymeError && error.status === 404) return 'Ignored: not a payment of this till.';
     throw error;
   }
   // A test payment must never pay a real order, and the other way round.
-  const expected = environmentOfKey(config.key);
+  const expected = payme.environment;
   if (payment.environment !== expected) {
     return `Ignored: a ${payment.environment} payment, but this till uses a ${expected} key.`;
   }
@@ -42,7 +41,7 @@ Deno.serve(async (request) => {
   const rawBody = await request.text();
   let event: PaymeEvent;
   try {
-    event = verifyEvent(rawBody, request.headers, secret);
+    event = await verifyWebhook(rawBody, request.headers, secret);
   } catch {
     return new Response('Invalid signature', { status: 400 });
   }

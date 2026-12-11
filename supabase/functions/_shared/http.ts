@@ -1,4 +1,4 @@
-import { PaymeError } from './payme.ts';
+import { PaymeError } from '@paymepos/node';
 
 const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -30,11 +30,8 @@ export function errorResponse(error: unknown): Response {
   if (error instanceof HttpError) {
     return json(error.status, { reason: error.reason, message: error.message });
   }
-  // No answer from PayMe: a PaymeError with status 0, or the timeout of the local client.
-  if (
-    (error instanceof PaymeError && error.status === 0) ||
-    (error instanceof DOMException && error.name === 'TimeoutError')
-  ) {
+  // No answer from PayMe (a timeout or a network error): a PaymeError with status 0.
+  if (error instanceof PaymeError && error.status === 0) {
     return json(504, { reason: 'payme_timeout', message: 'PayMe did not answer in time. Try again.' });
   }
   if (error instanceof PaymeError) {
