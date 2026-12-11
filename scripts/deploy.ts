@@ -2,7 +2,7 @@
 // npm run deploy -- --ci   the CI run: the same, without the webhook subscription or the staff user
 //
 // Needs SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD and a Supabase login (`npx supabase login`,
-// or SUPABASE_ACCESS_TOKEN). Uses PAYME_TEST_POS_KEY and PAYME_TERMINAL_UUID from npm run setup.
+// or SUPABASE_ACCESS_TOKEN). Uses PAYME_TEST_POS_KEY and PAYME_TEST_TERMINAL_UUID from npm run setup.
 // For real payments set PAYME_POS_KEY to a live_ key, PAYME_API_BASE_URL to https://api.paymepos.com
 // and PAYME_TERMINAL_UUID to the terminal at your counter.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ supabase(['functions', 'deploy', remote, '--use-api', '--yes']);
 const secrets: Record<string, string> = {
   PAYME_API_BASE_URL: payme.baseUrl,
   PAYME_POS_KEY: payme.key,
-  PAYME_TERMINAL_UUID: required('PAYME_TERMINAL_UUID'),
+  PAYME_TERMINAL_UUID: process.env.PAYME_TERMINAL_UUID || required('PAYME_TEST_TERMINAL_UUID'),
 };
 
 if (!ci) {
