@@ -20,7 +20,6 @@
     "deploy": "node --env-file-if-exists=.env scripts/deploy.ts",
     "verify": "node --env-file-if-exists=.env scripts/verify.ts",
     "e2e": "node --env-file-if-exists=.env scripts/e2e.ts",
-    "e2e:ci": "node scripts/deploy.ts --ci && node scripts/e2e.ts --expect-webhook",
     "gen:types": "supabase gen types typescript --local > supabase/functions/_shared/database.types.ts"
   },
   "dependencies": {
