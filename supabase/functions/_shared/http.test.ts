@@ -24,6 +24,13 @@ Deno.test('errorResponse turns a PayMe 401 into 502, so the till does not sign o
   assertEquals(status, 502);
 });
 
+Deno.test('errorResponse turns a PayMe error without an answer (status 0) into 504', async () => {
+  assertEquals(await answer(errorResponse(new PaymeError(0, {}, null))), [
+    504,
+    { reason: 'payme_timeout', message: 'PayMe did not answer in time. Try again.' },
+  ]);
+});
+
 Deno.test('errorResponse turns a timeout into 504', async () => {
   const [status, body] = await answer(errorResponse(new DOMException('timed out', 'TimeoutError')));
   assertEquals(status, 504);

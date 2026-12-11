@@ -30,13 +30,17 @@ export function errorResponse(error: unknown): Response {
   if (error instanceof HttpError) {
     return json(error.status, { reason: error.reason, message: error.message });
   }
+  // No answer from PayMe: a PaymeError with status 0, or the timeout of the local client.
+  if (
+    (error instanceof PaymeError && error.status === 0) ||
+    (error instanceof DOMException && error.name === 'TimeoutError')
+  ) {
+    return json(504, { reason: 'payme_timeout', message: 'PayMe did not answer in time. Try again.' });
+  }
   if (error instanceof PaymeError) {
     // A 401 from PayMe means the key is wrong, not that the staff member must sign in again.
     const status = error.status === 401 || error.status >= 500 ? 502 : error.status;
     return json(status, { reason: error.reason ?? 'payme_error', message: error.message });
-  }
-  if (error instanceof DOMException && error.name === 'TimeoutError') {
-    return json(504, { reason: 'payme_timeout', message: 'PayMe did not answer in time. Try again.' });
   }
   console.error(error);
   return json(500, { reason: 'internal_error', message: 'The till function failed. See its logs.' });

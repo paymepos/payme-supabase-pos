@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import type { Database, Json, Tables, TablesUpdate } from './database.types.ts';
 import { HttpError } from './http.ts';
-import { TEST_PLATFORM, type PaymeConfig, type TerminalPayment } from './payme.ts';
+import { TEST_PLATFORM, type PaymeConfig, type PaymeError, type TerminalPayment } from './payme.ts';
 
 export type Db = SupabaseClient<Database>;
 export type PaymentRow = Tables<'payments'>;
@@ -34,6 +34,14 @@ export function planAttempt<P extends Pick<PaymentRow, 'final' | 'can_retry'>>(
   if (order.attempt_key && !current) return { kind: 'start', attemptKey: order.attempt_key, storeKey: false };
   return { kind: 'start', attemptKey: newKey(), storeKey: true };
 }
+
+/**
+ * Whether a failed start drops the order's attempt key, so a reload does not send that attempt again:
+ * - a refusal (1–499) drops it: PayMe decides every refusal before anything reaches the terminal;
+ * - no answer (status 0, a timeout or network error) or a PayMe fault (500 and up) keeps it: the
+ *   start may have gone through, and a retry with the same key gets that payment back.
+ */
+export const dropsAttemptKey = (error: PaymeError): boolean => error.status > 0 && error.status < 500;
 
 const requiredEnv = (name: string): string => {
   const value = Deno.env.get(name);
