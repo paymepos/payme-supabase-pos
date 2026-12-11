@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
-import { planAttempt, requireStaff } from './db.ts';
+import { dropsAttemptKey, planAttempt, requireStaff } from './db.ts';
 import { HttpError } from './http.ts';
+import { PaymeError } from './payme.ts';
 
 const running = { final: false, can_retry: false };
 const refused = { final: true, can_retry: true };
@@ -31,7 +32,25 @@ Deno.test('planAttempt: a retry after a refused payment gets a new key', () => {
   });
 });
 
-const request = (token?: string): Request =>
+const startError = (status: number, reason?: string) => new PaymeError(status, reason ? { reason } : {}, null);
+
+Deno.test('dropsAttemptKey: a start without an answer from PayMe (a timeout) keeps the key', () => {
+  assertEquals(dropsAttemptKey(startError(0)), false);
+});
+
+Deno.test('dropsAttemptKey: a PayMe refusal drops the key, since nothing reached the terminal', () => {
+  for (const error of [startError(409, 'terminal_busy'), startError(422, 'validation_failed'), startError(401)]) {
+    assertEquals(dropsAttemptKey(error), true, `status ${error.status}`);
+  }
+});
+
+Deno.test('dropsAttemptKey: a PayMe fault keeps the key, since the start may have gone through', () => {
+  for (const error of [startError(502), startError(503)]) {
+    assertEquals(dropsAttemptKey(error), false, `status ${error.status}`);
+  }
+});
+
+const request =(token?: string): Request =>
   new Request('http://localhost', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {} });
 
 const clientWith = (user: { id: string; app_metadata: Record<string, unknown> } | null) =>
