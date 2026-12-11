@@ -54,7 +54,7 @@ Till (React)  ── create_order() ──────────────�
 
 | Where | What |
 |---|---|
-| [`supabase/functions/_shared/payme.ts`](supabase/functions/_shared/payme.ts) | Every PayMe API call, in one file that runs in Deno and Node |
+| [`supabase/functions/_shared/payme.ts`](supabase/functions/_shared/payme.ts) | The PayMe client, for Deno and Node; every call comes from [`@paymepos/node`](https://github.com/paymepos/paymepos-node) |
 | [`supabase/functions/`](supabase/functions) | `start-terminal-payment`, `follow-payment`, `cancel-payment`, `payme-webhook` |
 | [`supabase/migrations/`](supabase/migrations) | Tables, RLS, `create_order`, `apply_terminal_payment`, Realtime |
 | [`src/hooks/use-terminal-payment.ts`](src/hooks/use-terminal-payment.ts) | Starts, follows and cancels the payment of one order in the till |

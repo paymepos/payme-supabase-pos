@@ -12,7 +12,7 @@ This repo is a PayMe sample: a Supabase till that takes card payments on a PayMe
 
 ## Rules for this repo
 
-- Every PayMe API call lives in `supabase/functions/_shared/payme.ts`. It runs in Deno and in Node, so it uses `fetch` only and takes its configuration as an argument.
+- Every PayMe API call comes from `@paymepos/node`. `supabase/functions/_shared/payme.ts` builds its client and runs in Deno and in Node. Bump the version in `package.json` and in `supabase/functions/deno.json` together.
 - Prices come from the `products` table through `create_order`. Never send an amount from the browser.
 - Store the `Idempotency-Key` on the order (`attempt_key`) before starting a payment, and send the same key again after a timeout or a crash. A new attempt after a final payment with `canRetry: true` gets a new key.
 - Payments are written only by `apply_terminal_payment`, which keeps the highest `version`. Staff never write `payments` directly.

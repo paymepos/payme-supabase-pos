@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { dropsAttemptKey, planAttempt, requireStaff } from './db.ts';
 import { HttpError } from './http.ts';
-import { PaymeError } from './payme.ts';
+import { PaymeError } from '@paymepos/node';
 
 const running = { final: false, can_retry: false };
 const refused = { final: true, can_retry: true };
@@ -32,7 +32,7 @@ Deno.test('planAttempt: a retry after a refused payment gets a new key', () => {
   });
 });
 
-const startError = (status: number, reason?: string) => new PaymeError(status, reason ? { reason } : {}, null);
+const startError = (status: number, reason?: string) => new PaymeError(status, reason ? { reason } : {});
 
 Deno.test('dropsAttemptKey: a start without an answer from PayMe (a timeout) keeps the key', () => {
   assertEquals(dropsAttemptKey(startError(0)), false);

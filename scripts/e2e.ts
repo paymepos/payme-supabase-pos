@@ -9,7 +9,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js';
 import type { Database, Tables } from '../supabase/functions/_shared/database.types.ts';
-import { paymeConfig, readRecipe, required } from './lib.ts';
+import { paymeFor, readRecipe, required } from './lib.ts';
 
 type PaymentRow = Tables<'payments'>;
 
@@ -101,10 +101,10 @@ for (const testCase of CASES) {
 }
 
 // The integration status counts the outcomes a few seconds after they happen.
-const config = paymeConfig(required('PAYME_TEST_POS_KEY'));
+const payme = paymeFor(required('PAYME_TEST_POS_KEY'));
 let done = false;
 for (let attempt = 0; attempt < 10 && !done; attempt += 1) {
-  done = (await readRecipe(config))?.done === true;
+  done = (await readRecipe(payme))?.done === true;
   if (!done) await sleep(3000);
 }
 console.log(`${done ? 'PASS' : 'FAIL'}  integration status: point-of-sale-payments ${done ? 'done' : 'not done'}`);
