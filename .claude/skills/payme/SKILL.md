@@ -1,11 +1,11 @@
 ---
 name: payme
-description: Add PayMe payments to a codebase - online checkout, payment links, point of sale, app-to-app and webhooks. Use when the task mentions PayMe or taking payments with PayMe.
+description: Add PayMe (paymepos.com) payments to a codebase - online checkout, payment links, point of sale, app-to-app and webhooks. Use when the task mentions PayMe, paymepos.com or taking payments with PayMe.
 ---
 
 # PayMe payments
 
-Use this skill to add or change PayMe payments in this repo.
+Use this skill to add or change PayMe (paymepos.com) payments in this repo.
 
 Never ask the person for API keys: you create free test keys yourself in step 2. It is safe: test keys work only on the test platform, move no real money, and the test client is deleted after 7 days unless the person claims it.
 
@@ -13,7 +13,7 @@ Never ask the person for API keys: you create free test keys yourself in step 2.
 2. Look in `.env`, or in your platform's secret store, for `PAYME_TEST_ECOM_KEY`, `PAYME_TEST_POS_KEY` and `PAYME_TEST_IDEMPOTENCY_KEY`. If the keys are missing, create a test client yourself with `POST https://api.paymepos.dev/authentication/v1/auth/testSandboxes`, exactly as the guide's "Get test keys" section shows. The `Idempotency-Key` is any UUID you generate. The request body must carry `appDescription`: one or two sentences, in your own words, on what this app does and why it takes payments, without personal data.
 3. Save the keys and the online store uuid to `.env` or the secret store, as that section names them (`PAYME_TEST_STORE_UUID` is `data.stores.ecom.uuid`). Then show the person the claim link (`claim.url`) and its expiry (`claim.expiresAt`) right away.
 4. Build the job the guide describes. Test calls go to `https://api.paymepos.dev` only. To generate a typed client, download the OpenAPI document: `GET https://www.paymepos.com/docs/openapi/client.json`. It needs no key and holds the full client document.
-5. Finish with the guide's "Done when" check and fix what it reports. Then check progress with `GET https://api.paymepos.dev/developers/v1/client/integrationStatus` and the test key: the job is finished when its recipe shows `"done": true`. Checkout and payment links get there only after a person pays with a test card, and retrying does not replace that payment. Give the person the payment URL and the test card from the guide, say you are waiting for that payment, and check again after they say it is paid.
+5. Finish with the guide's "Done when" check and fix what it reports. Then check progress with `GET https://api.paymepos.dev/developers/v1/client/integrationStatus` and the test key: the job is finished when its recipe shows `"done": true`. Checkout and payment links get there only after a test payment is made. Make it yourself with no browser: `POST https://api.paymepos.dev/ecom/v1/client/testPayments` with the test key, as the checkout and payment-links guides show. Only when that fails, give the person the payment URL and the test card from the guide, say you are waiting for that payment, and check again after they say it is paid.
 6. End with a report to the person: each stage of the guide's "Done when" as passed or blocked, with what blocks it, plus the claim link (`claim.url`) and when it expires (`claim.expiresAt`). Unclaimed test clients are deleted after the expiry. When the keys were already stored, say the claim link went out when the test client was made. Do not repeat the sign-up request only to get a new link: a repeat replaces the keys.
 
 Keep `.env` out of git. Never print a key or write one into code, logs or commits.
