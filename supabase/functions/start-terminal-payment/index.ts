@@ -1,7 +1,16 @@
 // Starts the card payment of an order on the till's terminal.
 // POST { "orderId": "<uuid>" } → { "payment": <payments row> }
 // Guide: https://www.paymepos.com/docs/guides/point-of-sale-payments.md#start-a-payment
-import { applyPayment, loadPayment, loadStaffOrder, paymeConfig, planAttempt, terminalUuid, updateOrder } from '../_shared/db.ts';
+import {
+  applyPayment,
+  dropsAttemptKey,
+  loadPayment,
+  loadStaffOrder,
+  paymeConfig,
+  planAttempt,
+  terminalUuid,
+  updateOrder,
+} from '../_shared/db.ts';
 import { HttpError, tillHandler } from '../_shared/http.ts';
 import {
   findTerminalPaymentsByReference,
@@ -36,9 +45,7 @@ Deno.serve(tillHandler(async (request) => {
     const open = error.reason === 'reference_already_open';
     const paid = error.reason === 'reference_already_paid';
     if (!open && !paid) {
-      // PayMe decides every refusal before anything reaches the terminal, so nothing started:
-      // drop the key, so a reload does not send this attempt again.
-      if (error.status < 500) await updateOrder(db, order.id, { attempt_key: null });
+      if (dropsAttemptKey(error)) await updateOrder(db, order.id, { attempt_key: null });
       throw error;
     }
     // PayMe already holds a payment for this order: take that one over.
