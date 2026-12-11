@@ -50,7 +50,7 @@ Deno.test('dropsAttemptKey: a PayMe fault keeps the key, since the start may hav
   }
 });
 
-const request =(token?: string): Request =>
+const request = (token?: string): Request =>
   new Request('http://localhost', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {} });
 
 const clientWith = (user: { id: string; app_metadata: Record<string, unknown> } | null) =>
