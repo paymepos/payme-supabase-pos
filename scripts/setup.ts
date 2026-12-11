@@ -27,7 +27,7 @@ if (process.env.PAYME_TEST_POS_KEY) {
     PAYME_TEST_ECOM_KEY: sandbox.apiKeys.ecom,
     PAYME_TEST_POS_KEY: sandbox.apiKeys.pos,
     PAYME_TEST_STORE_UUID: sandbox.stores.ecom.uuid,
-    PAYME_TERMINAL_UUID: sandbox.terminal.uuid,
+    PAYME_TEST_TERMINAL_UUID: sandbox.terminal.uuid,
   });
   console.log(`
 Test client created. Keep it by claiming it before ${sandbox.claim.expiresAt}:
@@ -37,20 +37,20 @@ clients are deleted after 7 days. Running setup again does not show the link aga
 `);
 }
 
-if (!process.env.PAYME_TERMINAL_UUID) {
+if (!process.env.PAYME_TEST_TERMINAL_UUID) {
   const terminals = await listTerminals(paymeConfig(process.env.PAYME_TEST_POS_KEY ?? ''));
   if (terminals.length === 0) {
     console.error('No terminal can take a payment with this key. A test client comes with a virtual terminal.');
     process.exit(1);
   }
-  upsertEnvFile('.env', { PAYME_TERMINAL_UUID: terminals[0].uuid });
-  console.log(`Using terminal "${terminals[0].name}". Change PAYME_TERMINAL_UUID in .env to pick another one.`);
+  upsertEnvFile('.env', { PAYME_TEST_TERMINAL_UUID: terminals[0].uuid });
+  console.log(`Using terminal "${terminals[0].name}". Change PAYME_TEST_TERMINAL_UUID in .env to pick another one.`);
 }
 
 upsertEnvFile('supabase/functions/.env', {
   PAYME_API_BASE_URL: PAYME_BASE_URL,
   PAYME_POS_KEY: process.env.PAYME_TEST_POS_KEY ?? '',
-  PAYME_TERMINAL_UUID: process.env.PAYME_TERMINAL_UUID ?? '',
+  PAYME_TERMINAL_UUID: process.env.PAYME_TEST_TERMINAL_UUID ?? '',
   ...(process.env.PAYME_WEBHOOK_SECRET ? { PAYME_WEBHOOK_SECRET: process.env.PAYME_WEBHOOK_SECRET } : {}),
 });
 console.log('Wrote supabase/functions/.env for the edge functions.');
