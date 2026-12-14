@@ -2,7 +2,7 @@
   "nodeModulesDir": "none",
   "lock": false,
   "imports": {
-    "@paymepos/node": "npm:@paymepos/node@1.0.1"
+    "@paymepos/node": "npm:@paymepos/node@1.0.3"
   },
   "lint": {
     "rules": {
