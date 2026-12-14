@@ -3,14 +3,15 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { getIntegrationStatus, type PaymeConfig, TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
+import { getIntegrationStatus, type PaymeClient } from '@paymepos/node';
+import { paymeClient, TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
 
 export const RECIPE = 'point-of-sale-payments';
 
 /** The PayMe host: the test platform, unless PAYME_API_BASE_URL names another. */
 export const PAYME_BASE_URL = process.env.PAYME_API_BASE_URL || TEST_PLATFORM;
 
-export const paymeConfig = (key: string): PaymeConfig => ({ baseUrl: PAYME_BASE_URL, key });
+export const paymeFor = (key: string): PaymeClient => paymeClient(key, PAYME_BASE_URL);
 
 /** The staff user that signs in to the till. */
 export const STAFF_EMAIL = process.env.STAFF_EMAIL || 'staff@example.com';
@@ -101,7 +102,7 @@ export async function ensureStaffUser(
 }
 
 /** The recipe of the Point of Sale guide in the integration status: done once all four outcomes were seen. */
-export async function readRecipe(config: PaymeConfig): Promise<{ done: boolean; [field: string]: unknown } | undefined> {
-  const status = await getIntegrationStatus(config);
+export async function readRecipe(payme: PaymeClient): Promise<{ done: boolean; [field: string]: unknown } | undefined> {
+  const status = await getIntegrationStatus(payme);
   return status.recipes.find((recipe) => recipe.slug === RECIPE);
 }

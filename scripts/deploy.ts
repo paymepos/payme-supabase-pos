@@ -8,14 +8,15 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createWebhook, listWebhooks, rotateWebhookSecret } from '../supabase/functions/_shared/payme.ts';
-import { ensureStaffUser, paymeConfig, required, STAFF_EMAIL, supabase, upsertEnvFile } from './lib.ts';
+import { createWebhook, listWebhooks, rotateWebhookSecret } from '@paymepos/node';
+import { ensureStaffUser, PAYME_BASE_URL, paymeFor, required, STAFF_EMAIL, supabase, upsertEnvFile } from './lib.ts';
 
 const ci = process.argv.includes('--ci');
 const ref = required('SUPABASE_PROJECT_REF');
 const remote = `--remote=${ref}`;
 const projectUrl = `https://${ref}.supabase.co`;
-const payme = paymeConfig(process.env.PAYME_POS_KEY || required('PAYME_TEST_POS_KEY'));
+const posKey = process.env.PAYME_POS_KEY || required('PAYME_TEST_POS_KEY');
+const payme = paymeFor(posKey);
 
 console.log(`Applying the migrations and the seed to ${ref}...`);
 supabase(['db', 'push', remote, '--include-seed', '--password', required('SUPABASE_DB_PASSWORD'), '--yes']);
@@ -24,8 +25,8 @@ console.log('Deploying the edge functions...');
 supabase(['functions', 'deploy', remote, '--use-api', '--yes']);
 
 const secrets: Record<string, string> = {
-  PAYME_API_BASE_URL: payme.baseUrl,
-  PAYME_POS_KEY: payme.key,
+  PAYME_API_BASE_URL: PAYME_BASE_URL,
+  PAYME_POS_KEY: posKey,
   PAYME_TERMINAL_UUID: process.env.PAYME_TERMINAL_UUID || required('PAYME_TEST_TERMINAL_UUID'),
 };
 
@@ -43,7 +44,7 @@ if (!ci) {
     }));
     console.log(`Subscribed ${targetUrl} to terminalPayment.updated.`);
   } else if (!secret) {
-    ({ secret } = await rotateWebhookSecret(payme, existing.uuid));
+    ({ secret } = await rotateWebhookSecret(payme, String(existing.uuid)));
     console.log('Gave the existing webhook subscription a new secret.');
   }
   upsertEnvFile('.env', { PAYME_WEBHOOK_SECRET: secret ?? '' });

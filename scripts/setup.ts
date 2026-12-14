@@ -7,8 +7,8 @@
 //
 // Keys and passwords go to .env and supabase/functions/.env, which git ignores.
 import { randomUUID } from 'node:crypto';
-import { createTestSandbox, listTerminals } from '../supabase/functions/_shared/payme.ts';
-import { ensureStaffUser, localSupabase, PAYME_BASE_URL, paymeConfig, STAFF_EMAIL, upsertEnvFile } from './lib.ts';
+import { createTestSandbox, listTerminals } from '@paymepos/node';
+import { ensureStaffUser, localSupabase, PAYME_BASE_URL, paymeFor, STAFF_EMAIL, upsertEnvFile } from './lib.ts';
 
 if (process.env.PAYME_TEST_POS_KEY) {
   console.log('PayMe test keys found in .env.');
@@ -16,7 +16,8 @@ if (process.env.PAYME_TEST_POS_KEY) {
   // Store the Idempotency-Key before sending: a retry returns the same test client.
   if (!process.env.PAYME_TEST_IDEMPOTENCY_KEY) upsertEnvFile('.env', { PAYME_TEST_IDEMPOTENCY_KEY: randomUUID() });
   console.log('Creating a PayMe test client without an account (up to 60 seconds)...');
-  const sandbox = await createTestSandbox(PAYME_BASE_URL, {
+  // The sandbox route takes no key.
+  const sandbox = await createTestSandbox(paymeFor(''), {
     idempotencyKey: process.env.PAYME_TEST_IDEMPOTENCY_KEY ?? '',
     appDescription:
       'A cafe till built on Supabase that takes card payments on a PayMe terminal: the open-source PayMe sample payme-supabase-pos.',
@@ -38,7 +39,7 @@ clients are deleted after 7 days. Running setup again does not show the link aga
 }
 
 if (!process.env.PAYME_TEST_TERMINAL_UUID) {
-  const terminals = await listTerminals(paymeConfig(process.env.PAYME_TEST_POS_KEY ?? ''));
+  const terminals = await listTerminals(paymeFor(process.env.PAYME_TEST_POS_KEY ?? ''));
   if (terminals.length === 0) {
     console.error('No terminal can take a payment with this key. A test client comes with a virtual terminal.');
     process.exit(1);

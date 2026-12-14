@@ -453,11 +453,12 @@
 
   // The functions check the caller themselves: the till functions require a signed-in staff user,
   // and payme-webhook checks PayMe's signature. Gateway JWT checks are off for all four.
+  // functions/deno.json maps @paymepos/node to its npm version for every function.
   "functions": {
-    "start-terminal-payment": { "verify_jwt": false },
-    "follow-payment": { "verify_jwt": false },
-    "cancel-payment": { "verify_jwt": false },
-    "payme-webhook": { "verify_jwt": false }
+    "start-terminal-payment": { "verify_jwt": false, "import_map": "./functions/deno.json" },
+    "follow-payment": { "verify_jwt": false, "import_map": "./functions/deno.json" },
+    "cancel-payment": { "verify_jwt": false, "import_map": "./functions/deno.json" },
+    "payme-webhook": { "verify_jwt": false, "import_map": "./functions/deno.json" }
   },
 
   "edge_runtime": {

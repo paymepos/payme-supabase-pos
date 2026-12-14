@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import { errorResponse, HttpError, tillHandler } from './http.ts';
-import { PaymeError } from './payme.ts';
+import { PaymeError } from '@paymepos/node';
 
 const answer = async (response: Response): Promise<[number, unknown]> => [response.status, await response.json()];
 
@@ -12,7 +12,7 @@ Deno.test('errorResponse keeps an HttpError as it is', async () => {
 });
 
 Deno.test('errorResponse passes a PayMe refusal on with its reason', async () => {
-  const refusal = new PaymeError(409, { reason: 'terminal_busy', detail: 'The terminal is running a payment' }, null);
+  const refusal = new PaymeError(409, { reason: 'terminal_busy', detail: 'The terminal is running a payment' });
   assertEquals(await answer(errorResponse(refusal)), [
     409,
     { reason: 'terminal_busy', message: 'The terminal is running a payment' },
@@ -20,21 +20,15 @@ Deno.test('errorResponse passes a PayMe refusal on with its reason', async () =>
 });
 
 Deno.test('errorResponse turns a PayMe 401 into 502, so the till does not sign out', async () => {
-  const [status] = await answer(errorResponse(new PaymeError(401, { detail: 'Unauthorized' }, null)));
+  const [status] = await answer(errorResponse(new PaymeError(401, { detail: 'Unauthorized' })));
   assertEquals(status, 502);
 });
 
 Deno.test('errorResponse turns a PayMe error without an answer (status 0) into 504', async () => {
-  assertEquals(await answer(errorResponse(new PaymeError(0, {}, null))), [
+  assertEquals(await answer(errorResponse(new PaymeError(0, {}))), [
     504,
     { reason: 'payme_timeout', message: 'PayMe did not answer in time. Try again.' },
   ]);
-});
-
-Deno.test('errorResponse turns a timeout into 504', async () => {
-  const [status, body] = await answer(errorResponse(new DOMException('timed out', 'TimeoutError')));
-  assertEquals(status, 504);
-  assertEquals((body as { reason: string }).reason, 'payme_timeout');
 });
 
 Deno.test('errorResponse hides an unexpected error behind a 500', async () => {

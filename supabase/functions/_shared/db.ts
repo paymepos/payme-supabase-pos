@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import type { Database, Json, Tables, TablesUpdate } from './database.types.ts';
 import { HttpError } from './http.ts';
-import { TEST_PLATFORM, type PaymeConfig, type PaymeError, type TerminalPayment } from './payme.ts';
+import type { PaymeClient, PaymeError, TerminalPayment } from '@paymepos/node';
+import { paymeClient } from './payme.ts';
 
 export type Db = SupabaseClient<Database>;
 export type PaymentRow = Tables<'payments'>;
@@ -57,11 +58,8 @@ export const adminClient = (): Db =>
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-/** The till's PayMe key and host. For live payments: a `live_` key and https://api.paymepos.com */
-export const paymeConfig = (): PaymeConfig => ({
-  baseUrl: Deno.env.get('PAYME_API_BASE_URL') || TEST_PLATFORM,
-  key: requiredEnv('PAYME_POS_KEY'),
-});
+/** The till's PayMe client. For live payments: a `live_` key and https://api.paymepos.com */
+export const tillPayme = (): PaymeClient => paymeClient(requiredEnv('PAYME_POS_KEY'), Deno.env.get('PAYME_API_BASE_URL'));
 
 /** The terminal at this till's counter. */
 export const terminalUuid = (): string => requiredEnv('PAYME_TERMINAL_UUID');
