@@ -49,7 +49,8 @@ if (!process.env.PAYME_TEST_TERMINAL_UUID) {
 }
 
 upsertEnvFile('supabase/functions/.env', {
-  ...(process.env.PAYME_API_BASE_URL ? { PAYME_API_BASE_URL: process.env.PAYME_API_BASE_URL } : {}),
+  // Unset, the key picks the host: an override an earlier run wrote is removed.
+  PAYME_API_BASE_URL: process.env.PAYME_API_BASE_URL || undefined,
   PAYME_POS_KEY: process.env.PAYME_TEST_POS_KEY ?? '',
   PAYME_TERMINAL_UUID: process.env.PAYME_TEST_TERMINAL_UUID ?? '',
   ...(process.env.PAYME_WEBHOOK_SECRET ? { PAYME_WEBHOOK_SECRET: process.env.PAYME_WEBHOOK_SECRET } : {}),

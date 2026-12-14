@@ -62,6 +62,15 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
+// Unset, the key picks the host: an override an earlier deploy set is removed.
+if (!secrets.PAYME_API_BASE_URL) {
+  const current = JSON.parse(supabase(['secrets', 'list', remote, '-o', 'json'], { quiet: true })) as Array<{ name: string }>;
+  if (current.some((secret) => secret.name === 'PAYME_API_BASE_URL')) {
+    supabase(['secrets', 'unset', 'PAYME_API_BASE_URL', remote, '--yes']);
+    console.log('Removed PAYME_API_BASE_URL from the edge functions: the key picks the PayMe host.');
+  }
+}
+
 if (!ci) {
   const keys = JSON.parse(supabase(['projects', 'api-keys', remote, '--reveal', '-o', 'json'], { quiet: true })) as Array<
     Record<string, string>

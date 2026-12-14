@@ -23,11 +23,16 @@ export function required(name: string): string {
   return value;
 }
 
-/** Sets keys in a dotenv file, keeping every other line as it is. */
-export function upsertEnvFile(path: string, entries: Record<string, string>): void {
+/** Sets keys in a dotenv file, keeping every other line as it is. An `undefined` value removes the key. */
+export function upsertEnvFile(path: string, entries: Record<string, string | undefined>): void {
   const lines = existsSync(path) ? readFileSync(path, 'utf8').split('\n') : [];
   for (const [key, value] of Object.entries(entries)) {
     const index = lines.findIndex((line) => line.startsWith(`${key}=`));
+    if (value === undefined) {
+      if (index !== -1) lines.splice(index, 1);
+      delete process.env[key];
+      continue;
+    }
     if (index === -1) lines.splice(lines.at(-1) === '' ? lines.length - 1 : lines.length, 0, `${key}=${value}`);
     else lines[index] = `${key}=${value}`;
     process.env[key] = value;
