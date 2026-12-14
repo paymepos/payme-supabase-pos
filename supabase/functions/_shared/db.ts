@@ -58,7 +58,7 @@ export const adminClient = (): Db =>
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-/** The till's PayMe client. For live payments: a `live_` key and https://api.paymepos.com */
+/** The till's PayMe client. The key picks the host; PAYME_API_BASE_URL, when set, wins. */
 export const tillPayme = (): PaymeClient => paymeClient(requiredEnv('PAYME_POS_KEY'), Deno.env.get('PAYME_API_BASE_URL'));
 
 /** The terminal at this till's counter. */

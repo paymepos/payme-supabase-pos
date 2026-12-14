@@ -4,14 +4,12 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { getIntegrationStatus, type PaymeClient } from '@paymepos/node';
-import { paymeClient, TEST_PLATFORM } from '../supabase/functions/_shared/payme.ts';
+import { paymeClient } from '../supabase/functions/_shared/payme.ts';
 
 export const RECIPE = 'point-of-sale-payments';
 
-/** The PayMe host: the test platform, unless PAYME_API_BASE_URL names another. */
-export const PAYME_BASE_URL = process.env.PAYME_API_BASE_URL || TEST_PLATFORM;
-
-export const paymeFor = (key: string): PaymeClient => paymeClient(key, PAYME_BASE_URL);
+/** A PayMe client for a key: on PAYME_API_BASE_URL when set, otherwise on the host the key picks. */
+export const paymeFor = (key: string): PaymeClient => paymeClient(key, process.env.PAYME_API_BASE_URL);
 
 /** The staff user that signs in to the till. */
 export const STAFF_EMAIL = process.env.STAFF_EMAIL || 'staff@example.com';
