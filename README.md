@@ -81,7 +81,7 @@ This repo carries [AGENTS.md](AGENTS.md) and a [Claude Code skill](.claude/skill
 
 1. Open the claim link from `npm run setup` to keep the test client, and finish onboarding in the PayMe dashboard.
 2. Create a Point of sale key (`client.pos`) for the live environment under Developers, then API tokens.
-3. Set `PAYME_POS_KEY` to the `live_` key, `PAYME_API_BASE_URL` to `https://api.paymepos.com` and `PAYME_TERMINAL_UUID` to the terminal at your counter, then run `npm run deploy`.
+3. Set `PAYME_POS_KEY` to the `live_` key and `PAYME_TERMINAL_UUID` to the terminal at your counter, then run `npm run deploy`. The `live_` key sends the till to the live platform; leave `PAYME_API_BASE_URL` unset.
 
 Not in this sample: refunds (they cannot be tested on the virtual terminal; see [Refund a terminal payment](https://www.paymepos.com/docs/guides/point-of-sale-payments#refund-a-terminal-payment)), tips, receipts and online payments.
 

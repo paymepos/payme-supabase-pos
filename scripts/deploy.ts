@@ -3,8 +3,8 @@
 //
 // Needs SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD and a Supabase login (`npx supabase login`,
 // or SUPABASE_ACCESS_TOKEN). Uses PAYME_TEST_POS_KEY and PAYME_TEST_TERMINAL_UUID from npm run setup.
-// For real payments set PAYME_POS_KEY to a live_ key, PAYME_API_BASE_URL to https://api.paymepos.com
-// and PAYME_TERMINAL_UUID to the terminal at your counter.
+// For real payments set PAYME_POS_KEY to a live_ key and PAYME_TERMINAL_UUID to the terminal at your
+// counter. The live_ key picks the live platform, so leave PAYME_API_BASE_URL unset.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
