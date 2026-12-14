@@ -2,12 +2,10 @@
 // is https://www.paymepos.com/docs/llms.txt
 import { createPaymeClient, type PaymeClient } from '@paymepos/node';
 
-/** The PayMe test platform: test keys, the virtual terminal, no real money. */
-export const TEST_PLATFORM = 'https://api.paymepos.dev';
-
 /**
  * A PayMe client for one key, in Deno (the edge functions) and in Node (the scripts).
- * `baseUrl`: `https://api.paymepos.dev` (test platform, the default) or `https://api.paymepos.com` (live).
+ * The key picks the host: `test_` the test platform (https://api.paymepos.dev), `live_` live
+ * (https://api.paymepos.com). A `baseUrl` that is set and not empty wins over the key.
  */
 export const paymeClient = (key: string, baseUrl?: string): PaymeClient =>
-  createPaymeClient({ key, baseUrl: baseUrl || TEST_PLATFORM });
+  createPaymeClient({ key, baseUrl: baseUrl || undefined });

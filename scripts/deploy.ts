@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createWebhook, listWebhooks, rotateWebhookSecret } from '@paymepos/node';
-import { ensureStaffUser, PAYME_BASE_URL, paymeFor, required, STAFF_EMAIL, supabase, upsertEnvFile } from './lib.ts';
+import { ensureStaffUser, paymeFor, required, STAFF_EMAIL, supabase, upsertEnvFile } from './lib.ts';
 
 const ci = process.argv.includes('--ci');
 const ref = required('SUPABASE_PROJECT_REF');
@@ -25,7 +25,7 @@ console.log('Deploying the edge functions...');
 supabase(['functions', 'deploy', remote, '--use-api', '--yes']);
 
 const secrets: Record<string, string> = {
-  PAYME_API_BASE_URL: PAYME_BASE_URL,
+  ...(process.env.PAYME_API_BASE_URL ? { PAYME_API_BASE_URL: process.env.PAYME_API_BASE_URL } : {}),
   PAYME_POS_KEY: posKey,
   PAYME_TERMINAL_UUID: process.env.PAYME_TERMINAL_UUID || required('PAYME_TEST_TERMINAL_UUID'),
 };
@@ -60,6 +60,15 @@ try {
   console.log(`Set ${Object.keys(secrets).join(', ')} on the edge functions.`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+// Unset, the key picks the host: an override an earlier deploy set is removed.
+if (!secrets.PAYME_API_BASE_URL) {
+  const current = JSON.parse(supabase(['secrets', 'list', remote, '-o', 'json'], { quiet: true })) as Array<{ name: string }>;
+  if (current.some((secret) => secret.name === 'PAYME_API_BASE_URL')) {
+    supabase(['secrets', 'unset', 'PAYME_API_BASE_URL', remote, '--yes']);
+    console.log('Removed PAYME_API_BASE_URL from the edge functions: the key picks the PayMe host.');
+  }
 }
 
 if (!ci) {

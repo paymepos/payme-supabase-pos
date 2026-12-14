@@ -8,7 +8,7 @@
 // Keys and passwords go to .env and supabase/functions/.env, which git ignores.
 import { randomUUID } from 'node:crypto';
 import { createTestSandbox, listTerminals } from '@paymepos/node';
-import { ensureStaffUser, localSupabase, PAYME_BASE_URL, paymeFor, STAFF_EMAIL, upsertEnvFile } from './lib.ts';
+import { ensureStaffUser, localSupabase, paymeFor, STAFF_EMAIL, upsertEnvFile } from './lib.ts';
 
 if (process.env.PAYME_TEST_POS_KEY) {
   console.log('PayMe test keys found in .env.');
@@ -16,8 +16,8 @@ if (process.env.PAYME_TEST_POS_KEY) {
   // Store the Idempotency-Key before sending: a retry returns the same test client.
   if (!process.env.PAYME_TEST_IDEMPOTENCY_KEY) upsertEnvFile('.env', { PAYME_TEST_IDEMPOTENCY_KEY: randomUUID() });
   console.log('Creating a PayMe test client without an account (up to 60 seconds)...');
-  // The sandbox route takes no key.
-  const sandbox = await createTestSandbox(paymeFor(''), {
+  // The sandbox route takes no key: `test_none` only picks the test platform host.
+  const sandbox = await createTestSandbox(paymeFor('test_none'), {
     idempotencyKey: process.env.PAYME_TEST_IDEMPOTENCY_KEY ?? '',
     appDescription:
       'A cafe till built on Supabase that takes card payments on a PayMe terminal: the open-source PayMe sample payme-supabase-pos.',
@@ -49,7 +49,8 @@ if (!process.env.PAYME_TEST_TERMINAL_UUID) {
 }
 
 upsertEnvFile('supabase/functions/.env', {
-  PAYME_API_BASE_URL: PAYME_BASE_URL,
+  // Unset, the key picks the host: an override an earlier run wrote is removed.
+  PAYME_API_BASE_URL: process.env.PAYME_API_BASE_URL || undefined,
   PAYME_POS_KEY: process.env.PAYME_TEST_POS_KEY ?? '',
   PAYME_TERMINAL_UUID: process.env.PAYME_TEST_TERMINAL_UUID ?? '',
   ...(process.env.PAYME_WEBHOOK_SECRET ? { PAYME_WEBHOOK_SECRET: process.env.PAYME_WEBHOOK_SECRET } : {}),
